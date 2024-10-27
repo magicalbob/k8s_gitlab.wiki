@@ -1,0 +1,94 @@
+# To get on to the gitlab server:
+
+	kubectl exec -ti service/gitlab -n gitlab -- bash
+
+	then run `gitlab-rails console`
+
+# Create new root user when one is missing:
+
+	Create a new namespave (if needed):
+
+		root_group = Namespace.create(name: 'root_group', path: 'root_group')
+
+	Create new username root:
+		root_user = User.new(username: 'root', email: 'root@example.com', password: 'password', password_confirmation: 'password', name: 'Root User', admin: true, namespace: root_group)
+		root_user.save!
+
+		*** password will not be accepted, make more difficult! ***
+
+# Application Settings:
+
+	app_setting = ApplicationSetting.current
+
+# List all projects:
+
+	curl --request GET \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+             "https://gitlab.ellisbs.co.uk/api/v4/projects" |
+             jq ".[].name"
+
+	The `jq ".[].name"` returns just the repo names.
+
+# List all pipeline schedules:
+
+	This builds on `List all projects`. It gets the Id's of all the projects then uses xargs to get the schdules for each project id.
+
+	curl --request GET \
+             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+             "https://gitlab.ellisbs.co.uk/api/v4/projects" |
+             jq ".[].id"|xargs -I{} curl --request GET \
+             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+             "https://gitlab.ellisbs.co.uk/api/v4/projects/{}/pipeline_schedules" |
+             jq .
+
+	To get an individual pipeline schedule:
+
+		GET /projects/:id/pipeline_schedules/:pipeline_schedule_id
+
+	just add the schedule id to the end of the route.
+
+# Create a new pipeline schedule of a project.
+
+	POST /projects/:id/pipeline_schedules
+
+	So to create a random time for a pipeline:
+
+		# Generate random hour (0-23) and minute (0-59)
+		RANDOM_HOUR=$((RANDOM % 24))
+		RANDOM_MINUTE=$((RANDOM % 60))
+		
+		# Format the cron expression
+		CRON_EXPRESSION="$RANDOM_MINUTE $RANDOM_HOUR * * *"
+		
+		# Run the curl command to create the scheduled job
+		curl --request POST \
+		     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+		     --form description="Build packages" \
+		     --form ref="main" \
+		     --form cron="$CRON_EXPRESSION" \
+		     --form cron_timezone="UTC" \
+		     --form active="true" \
+		     "https://gitlab.ellisbs.co.uk/api/v4/projects/1/pipeline_schedules"
+
+
+# Users:
+
+	List the users:
+
+		curl --request GET \
+	             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	             "https://gitlab.ellisbs.co.uk/api/v4/users" | 
+		jq .
+
+# Groups:
+
+	List the groups:
+
+		curl --request GET \
+		     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	             "https://gitlab.ellisbs.co.uk/api/v4/groups" |
+	             jq "."
+
+		The `jq "."` to make it pretty.
+
+		Add "?search=group-name" to find group "group-name".
