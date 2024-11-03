@@ -29,13 +29,15 @@
 
 	The `jq ".[].name"` returns just the repo names.
 
-# List a particular projects schdules:
+# Project Schedules
+
+## List a particular projects schdules:
 
 	curl --request GET \
 	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
 	     "https://gitlab.ellisbs.co.uk/api/v4/projects/6/pipeline_schedules" | jq .
 
-# List all pipeline schedules:
+## List all pipeline schedules:
 
 	This builds on `List all projects`. It gets the Id's of all the projects then uses xargs to get the schdules for each project id.
 
@@ -53,14 +55,14 @@
 
 	just add the schedule id to the end of the route.
 
-# List all pipelines for a particular schedule:
+## List all pipelines for a particular schedule:
 
 	curl --request GET \
 	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
 	     "https://gitlab.ellisbs.co.uk/api/v4/projects/6/pipeline_schedules/5/pipelines" |
 	     jq "."
 
-# Create a new pipeline schedule of a project.
+## Create a new pipeline schedule of a project.
 
 	POST /projects/:id/pipeline_schedules
 
