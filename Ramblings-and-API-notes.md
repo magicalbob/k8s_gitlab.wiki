@@ -29,6 +29,12 @@
 
 	The `jq ".[].name"` returns just the repo names.
 
+# List a particular projects schdules:
+
+	curl --request GET \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/projects/6/pipeline_schedules" | jq .
+
 # List all pipeline schedules:
 
 	This builds on `List all projects`. It gets the Id's of all the projects then uses xargs to get the schdules for each project id.
@@ -39,13 +45,20 @@
              jq ".[].id"|xargs -I{} curl --request GET \
              --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
              "https://gitlab.ellisbs.co.uk/api/v4/projects/{}/pipeline_schedules" |
-             jq .
+             jq "."
 
 	To get an individual pipeline schedule:
 
 		GET /projects/:id/pipeline_schedules/:pipeline_schedule_id
 
 	just add the schedule id to the end of the route.
+
+# List all pipelines for a particular schedule:
+
+	curl --request GET \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/projects/6/pipeline_schedules/5/pipelines" |
+	     jq "."
 
 # Create a new pipeline schedule of a project.
 
@@ -92,3 +105,9 @@
 		The `jq "."` to make it pretty.
 
 		Add "?search=group-name" to find group "group-name".
+
+# Get list of gitlab metrics from prometheus:
+
+	curl -s 'http://192.168.0.124:9090/api/v1/label/__name__/values' | 
+	     jq -r '.data[]' |
+	     grep '^gitlab_'
