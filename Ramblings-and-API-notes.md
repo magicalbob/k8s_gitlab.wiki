@@ -39,7 +39,7 @@
 
 ## List all pipeline schedules:
 
-	This builds on _List all projects_. It gets the Id's of all the projects then uses xargs to get the schdules for each project id.
+	This builds on **_List all projects_**. It gets the Id's of all the projects then uses xargs to get the schdules for each project id.
 
 	curl --request GET \
              --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
