@@ -142,3 +142,13 @@
             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
                 "https://gitlab.ellisbs.co.uk/api/v4/user/runners?runner_type=instance_type&run_untagged=true&description=untagged"
 ```
+
+       It returns JSON like this:
+
+```
+              {
+                "id": 16,
+                "token": "glrt-xxxxxxxxxxxxxxxxxxxx",
+                "token_expires_at": null
+              }
+```
