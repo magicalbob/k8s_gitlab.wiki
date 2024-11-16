@@ -152,3 +152,5 @@
                 "token_expires_at": null
               }
 ```
+
+       The `tag_list` argument is a comma separated list
