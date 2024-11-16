@@ -154,3 +154,34 @@ It returns JSON like this:
 ```
 
 The `tag_list` argument is a comma separated list
+
+## Run all scheduled jobs
+
+This script finds all the scheduled jobs on a gitlab instance and plays them.
+
+```
+#!/bin/bash
+
+# First, get all project IDs
+curl --request GET \
+     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+     "https://gitlab.ellisbs.co.uk/api/v4/projects?per_page=100" | \
+jq -r '.[] | select(.id) | "\(.id) \(.name)"' | \
+while read project_id project_name; do
+    echo "Checking schedules for project: $project_name (ID: $project_id)"
+    
+    # Get all pipeline schedules for this project
+    schedules=$(curl --request GET \
+         --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+         "https://gitlab.ellisbs.co.uk/api/v4/projects/${project_id}/pipeline_schedules")
+    
+    # Play each schedule
+    echo $schedules | jq -r '.[] | select(.id) | "\(.id) \(.description)"' | \
+    while read schedule_id description; do
+        echo "  Playing schedule: $description (ID: $schedule_id)"
+        curl --request POST \
+             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+             "https://gitlab.ellisbs.co.uk/api/v4/projects/${project_id}/pipeline_schedules/${schedule_id}/play"
+    done
+done
+```
