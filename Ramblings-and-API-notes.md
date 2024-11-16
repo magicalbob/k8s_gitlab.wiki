@@ -134,3 +134,11 @@
 - GET /runners/all?paused=true
 - GET /runners/all?tag_list=tag1,tag2
 ```
+
+## Create runner for user
+
+```
+       curl --request POST \
+            --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+                "https://gitlab.ellisbs.co.uk/api/v4/user/runners?runner_type=instance_type&run_untagged=true&description=untagged"
+```
