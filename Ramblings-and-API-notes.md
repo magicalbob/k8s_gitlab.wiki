@@ -124,3 +124,13 @@
             "https://gitlab.ellisbs.co.uk/api/v4/runners/all" \
            |jq .
 ```
+
+### Attributes
+
+```
+- GET /runners/all?scope=online
+- GET /runners/all?type=project_type
+- GET /runners/all?status=online
+- GET /runners/all?paused=true
+- GET /runners/all?tag_list=tag1,tag2
+```
