@@ -113,3 +113,14 @@
 	curl -s 'http://192.168.0.124:9090/api/v1/label/__name__/values' | 
 	     jq -r '.data[]' |
 	     grep '^gitlab_'
+
+# Runners
+
+## List all runners
+
+```
+       curl --request GET \
+            --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+            "https://gitlab.ellisbs.co.uk/api/v4/runners/all" \
+           |jq .
+```
