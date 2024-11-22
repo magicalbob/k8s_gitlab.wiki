@@ -1,4 +1,3 @@
-# Ramblings and API Notes
 ## Accessing the GitLab Server
 To get onto the GitLab server:
 
