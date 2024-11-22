@@ -1,187 +1,178 @@
-# To get on to the gitlab server:
+# Ramblings and API Notes
+## Accessing the GitLab Server
+To get onto the GitLab server:
 
-	kubectl exec -ti service/gitlab -n gitlab -- bash
+    kubectl exec -ti service/gitlab -n gitlab -- bash
 
-	then run `gitlab-rails console`
+Then run the `GitLab Rails console`:
 
-# Create new root user when one is missing:
+    gitlab-rails console
 
-	Create a new namespave (if needed):
+## Creating a New Root User
+If a root user is missing, you can create one.
 
-		root_group = Namespace.create(name: 'root_group', path: 'root_group')
+### Create a new namespace (if needed):
 
-	Create new username root:
-		root_user = User.new(username: 'root', email: 'root@example.com', password: 'password', password_confirmation: 'password', name: 'Root User', admin: true, namespace: root_group)
-		root_user.save!
+    root_group = Namespace.create(name: 'root_group', path: 'root_group')
 
-		*** password will not be accepted, make more difficult! ***
+### Create a new root user:
 
-# Application Settings:
+    root_user = User.new(
+      username: 'root',
+      email: 'root@example.com',
+      password: 'password',
+      password_confirmation: 'password',
+      name: 'Root User',
+      admin: true,
+      namespace: root_group
+    )
+    root_user.save!
 
-	app_setting = ApplicationSetting.current
+Note: The password password will not be accepted. Make it more difficult!
 
-# List all projects:
+## Application Settings
 
-	curl --request GET \
-	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-             "https://gitlab.ellisbs.co.uk/api/v4/projects" |
-             jq ".[].name"
+To access application settings:
 
-	The `jq ".[].name"` returns just the repo names.
+    app_setting = ApplicationSetting.current
 
-# Project Schedules
+## Projects
 
-## List a particular projects schdules:
+### To list all projects:
+
+    curl --request GET \
+         --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+         "https://gitlab.ellisbs.co.uk/api/v4/projects" | jq ".[].name"
+
+The jq ".[].name" returns just the repo names.
+
+### Project Schedules
+
+#### List a particular project's schedules:
 
 	curl --request GET \
 	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
 	     "https://gitlab.ellisbs.co.uk/api/v4/projects/6/pipeline_schedules" | jq .
-
-## List all pipeline schedules:
-
-	This builds on "List all projects". It gets the Id's of all the projects then uses xargs to get the schdules for each project id.
-
-	curl --request GET \
-             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-             "https://gitlab.ellisbs.co.uk/api/v4/projects" |
-             jq ".[].id"|xargs -I{} curl --request GET \
-             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-             "https://gitlab.ellisbs.co.uk/api/v4/projects/{}/pipeline_schedules" |
-             jq "."
-
-	To get an individual pipeline schedule:
-
-		GET /projects/:id/pipeline_schedules/:pipeline_schedule_id
-
-	just add the schedule id to the end of the route.
-
-## List all pipelines for a particular schedule:
+#### List all pipeline schedules:
 
 	curl --request GET \
 	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-	     "https://gitlab.ellisbs.co.uk/api/v4/projects/6/pipeline_schedules/5/pipelines" |
-	     jq "."
+	     "https://gitlab.ellisbs.co.uk/api/v4/projects" |
+	     jq ".[].id" | xargs -I{} curl --request GET \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/projects/{}/pipeline_schedules" | jq "."
 
-## Create a new pipeline schedule of a project.
+#### To get an individual pipeline schedule:
 
-	POST /projects/:id/pipeline_schedules
+	GET /projects/:id/pipeline_schedules/:pipeline_schedule_id
 
-	So to create a random time for a pipeline:
+Just add the schedule ID to the end of the route.
 
-		# Generate random hour (0-23) and minute (0-59)
-		RANDOM_HOUR=$((RANDOM % 24))
-		RANDOM_MINUTE=$((RANDOM % 60))
-		
-		# Format the cron expression
-		CRON_EXPRESSION="$RANDOM_MINUTE $RANDOM_HOUR * * *"
-		
-		# Run the curl command to create the scheduled job
-		curl --request POST \
-		     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-		     --form description="Build packages" \
-		     --form ref="main" \
-		     --form cron="$CRON_EXPRESSION" \
-		     --form cron_timezone="UTC" \
-		     --form active="true" \
-		     "https://gitlab.ellisbs.co.uk/api/v4/projects/1/pipeline_schedules"
+#### List all pipelines for a particular schedule:
 
+	curl --request GET \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/projects/6/pipeline_schedules/5/pipelines" | jq "."
 
-# Users:
+#### Create a new pipeline schedule for a project:
 
-	List the users:
+	# Generate random hour (0-23) and minute (0-59)
+	RANDOM_HOUR=$((RANDOM % 24))
+	RANDOM_MINUTE=$((RANDOM % 60))
+	
+	# Format the cron expression
+	CRON_EXPRESSION="$RANDOM_MINUTE $RANDOM_HOUR * * *"
+	
+	# Run the curl command to create the scheduled job
+	curl --request POST \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     --form description="Build packages" \
+	     --form ref="main" \
+	     --form cron="$CRON_EXPRESSION" \
+	     --form cron_timezone="UTC" \
+	     --form active="true" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/projects/1/pipeline_schedules"
 
-		curl --request GET \
-	             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-	             "https://gitlab.ellisbs.co.uk/api/v4/users" | 
-		jq .
+## Users
 
-# Groups:
+### List the users:
 
-	List the groups:
+	curl --request GET \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/users" | jq .
 
-		curl --request GET \
-		     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-	             "https://gitlab.ellisbs.co.uk/api/v4/groups" |
-	             jq "."
+## Groups
 
-		The `jq "."` to make it pretty.
+### List the groups:
 
-		Add "?search=group-name" to find group "group-name".
+	curl --request GET \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/groups" | jq "."
 
-# Get list of gitlab metrics from prometheus:
+The jq "." makes it pretty. Add "?search=group-name" to find a group by name.
+
+## GitLab Metrics from Prometheus
+
+### Get the list of GitLab metrics:
 
 	curl -s 'http://192.168.0.124:9090/api/v1/label/__name__/values' | 
-	     jq -r '.data[]' |
-	     grep '^gitlab_'
+	     jq -r '.data[]' | grep '^gitlab_'
 
-# Runners
+## Runners
+### List all runners:
 
-## List all runners
+	curl --request GET \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/runners/all" | jq .
 
-```
-       curl --request GET \
-            --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-            "https://gitlab.ellisbs.co.uk/api/v4/runners/all" \
-           |jq .
-```
+Attributes:
 
-### Attributes
+	GET /runners/all?scope=online
+	GET /runners/all?type=project_type
+	GET /runners/all?status=online
+	GET /runners/all?paused=true
+	GET /runners/all?tag_list=tag1,tag2
 
-```
-- GET /runners/all?scope=online
-- GET /runners/all?type=project_type
-- GET /runners/all?status=online
-- GET /runners/all?paused=true
-- GET /runners/all?tag_list=tag1,tag2
-```
+### Create a runner for a user:
 
-## Create runner for user
-
-```
-       curl --request POST \
-            --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-                "https://gitlab.ellisbs.co.uk/api/v4/user/runners?runner_type=instance_type&run_untagged=true&description=untagged"
-```
+	curl --request POST \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/user/runners?runner_type=instance_type&run_untagged=true&description=untagged"
 
 It returns JSON like this:
 
-```
-              {
-                "id": 16,
-                "token": "glrt-xxxxxxxxxxxxxxxxxxxx",
-                "token_expires_at": null
-              }
-```
+	{
+	  "id": 16,
+	  "token": "glrt-xxxxxxxxxxxxxxxxxxxx",
+	  "token_expires_at": null
+	}
 
-The `tag_list` argument is a comma separated list
+The tag_list argument is a comma-separated list.
 
-## Run all scheduled jobs
+### Run All Scheduled Jobs
+This script finds all the scheduled jobs on a GitLab instance and plays them.
 
-This script finds all the scheduled jobs on a gitlab instance and plays them.
-
-```
-#!/bin/bash
-
-# First, get all project IDs
-curl --request GET \
-     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-     "https://gitlab.ellisbs.co.uk/api/v4/projects?per_page=100" | \
-jq -r '.[] | select(.id) | "\(.id) \(.name)"' | \
-while read project_id project_name; do
-    echo "Checking schedules for project: $project_name (ID: $project_id)"
-    
-    # Get all pipeline schedules for this project
-    schedules=$(curl --request GET \
-         --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-         "https://gitlab.ellisbs.co.uk/api/v4/projects/${project_id}/pipeline_schedules")
-    
-    # Play each schedule
-    echo $schedules | jq -r '.[] | select(.id) | "\(.id) \(.description)"' | \
-    while read schedule_id description; do
-        echo "  Playing schedule: $description (ID: $schedule_id)"
-        curl --request POST \
-             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
-             "https://gitlab.ellisbs.co.uk/api/v4/projects/${project_id}/pipeline_schedules/${schedule_id}/play"
-    done
-done
-```
+	#!/bin/bash
+	
+	# First, get all project IDs
+	curl --request GET \
+	     --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	     "https://gitlab.ellisbs.co.uk/api/v4/projects?per_page=100" | \
+	jq -r '.[] | select(.id) | "\(.id) \(.name)"' | \
+	while read project_id project_name; do
+	    echo "Checking schedules for project: $project_name (ID: $project_id)"
+	    
+	    # Get all pipeline schedules for this project
+	    schedules=$(curl --request GET \
+	         --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	         "https://gitlab.ellisbs.co.uk/api/v4/projects/${project_id}/pipeline_schedules")
+	    
+	    # Play each schedule
+	    echo $schedules | jq -r '.[] | select(.id) | "\(.id) \(.description)"' | \
+	    while read schedule_id description; do
+	        echo "  Playing schedule: $description (ID: $schedule_id)"
+	        curl --request POST \
+	             --header "PRIVATE-TOKEN: $SELF_GITLAB_TOKEN" \
+	             "https://gitlab.ellisbs.co.uk/api/v4/projects/${project_id}/pipeline_schedules/${schedule_id}/play"
+	    done
+	done
